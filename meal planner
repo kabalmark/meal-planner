@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Healthy Meal Planner</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(120deg, #d4fc79, #96e6a1);
+      padding: 30px;
+      text-align: center;
+    }
+    h1 { color: #333; }
+    textarea, select {
+      width: 80%;
+      padding: 12px;
+      margin: 10px 0;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      margin: 10px;
+      padding: 12px 18px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      background: #28a745;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #218838; }
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 10px;
+      background: white;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      text-align: left;
+      width: 70%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .meal { margin: 10px 0; padding: 10px; border-left: 5px solid #28a745; background: #f9fff9; }
+    .missing { border-left: 5px solid #dc3545; background: #fff5f5; }
+  </style>
+</head>
+<body>
+  <h1>🥗 Healthy Meal & Cooking Guide</h1>
+  <p>Enter the foods you have (comma separated):</p>
+  <textarea id="foodsInput" placeholder="e.g. rice, beans, eggs, chicken, tomato, spinach"></textarea><br>
+
+  <p>Select your diet preference:</p>
+  <select id="dietSelect">
+    <option value="any">🍽 Any</option>
+    <option value="vegetarian">🥦 Vegetarian</option>
+    <option value="high-protein">🍗 High Protein</option>
+    <option value="weight-loss">⚖ Weight Loss</option>
+  </select><br>
+
+  <button onclick="generateMealPlan()">✅ Generate Meal Plan</button>
+  <button onclick="showCookingGuide()">👨‍🍳 Show How to Cook</button>
+
+  <div id="result" class="result"></div>
+
+  <script>
+    // Ingredient database (how to cook each one)
+    let ingredientsDB = {
+      rice: "Boil rice with water until soft.",
+      beans: "Cook beans until tender, can be served with rice or stew.",
+      eggs: "Beat eggs and fry in a pan for omelette.",
+      chicken: "Grill or boil chicken until fully cooked.",
+      tomato: "Chop and use in salad or cook into sauce.",
+      spinach: "Steam or stir fry spinach lightly.",
+      fish: "Grill or fry fish with seasoning.",
+      carrot: "Slice and steam or add to stir fry.",
+      pasta: "Boil pasta until soft, add sauce.",
+      oil: "Use oil for frying or cooking base.",
+      banana: "Peel and eat fresh or blend into smoothie.",
+      mango: "Peel, cut and blend for juice or smoothie.",
+      milk: "Use milk in smoothies or drink fresh.",
+      yogurt: "Eat plain or mix with fruits/nuts.",
+      nuts: "Roast or eat raw as topping.",
+      honey: "Add as sweetener for yogurt, tea, or smoothies."
+    };
+
+    // Meal recipes (each meal = list of ingredients)
+    let recipes = [
+      { name: "Vegetable Omelette", ingredients: ["eggs", "tomato", "spinach"], category: "high-protein" },
+      { name: "Chicken Salad", ingredients: ["chicken", "lettuce", "tomato"], category: "high-protein" },
+      { name: "Rice & Beans", ingredients: ["rice", "beans", "oil"], category: "vegetarian" },
+      { name: "Fruit Smoothie", ingredients: ["milk", "banana", "mango"], category: "weight-loss" },
+      { name: "Grilled Fish & Veggies", ingredients: ["fish", "carrot", "spinach"], category: "high-protein" },
+      { name: "Pasta with Tomato Sauce", ingredients: ["pasta", "tomato", "oil"], category: "vegetarian" },
+      { name: "Quinoa Salad", ingredients: ["quinoa", "cucumber", "tomato"], category: "weight-loss" },
+      { name: "Veggie Stir Fry", ingredients: ["broccoli", "carrot", "oil"], category: "vegetarian" },
+      { name: "Greek Yogurt with Nuts", ingredients: ["yogurt", "nuts", "honey"], category: "high-protein" }
+    ];
+
+    function getUserInput() {
+      let input = document.getElementById("foodsInput").value.toLowerCase();
+      return input.split(",").map(f => f.trim()).filter(f => f !== "");
+    }
+
+    // Meal Plan (based on available ingredients)
+    function generateMealPlan() {
+      let available = getUserInput();
+      let diet = document.getElementById("dietSelect").value;
+      let resultBox = document.getElementById("result");
+      resultBox.innerHTML = "<h3>🍴 Suggested Meal Plan:</h3>";
+
+      // Rank recipes by how many ingredients are available
+      let scoredMeals = recipes.map(meal => {
+        let have = meal.ingredients.filter(ing => available.includes(ing));
+        let missing = meal.ingredients.filter(ing => !available.includes(ing));
+        return { ...meal, haveCount: have.length, missing };
+      });
+
+      if (diet !== "any") {
+        scoredMeals = scoredMeals.filter(meal => meal.category === diet);
+      }
+
+      scoredMeals.sort((a, b) => b.haveCount - a.haveCount);
+
+      if (scoredMeals.length === 0) {
+        resultBox.innerHTML += "<p>⚠ No meals match your selection.</p>";
+      } else {
+        let plan = scoredMeals.slice(0, 3); // top 3 meals
+        plan.forEach((meal, index) => {
+          let time = index === 0 ? "Breakfast" : index === 1 ? "Lunch" : "Dinner";
+          let missingText = meal.missing.length > 0 
+            ? <span style='color:#dc3545'> (Missing: ${meal.missing.join(", ")})</span> 
+            : "<span style='color:#28a745'> ✅ All ingredients available</span>";
+          resultBox.innerHTML += <div class="meal"><b>${time}:</b> ${meal.name} ${missingText}</div>;
+        });
+      }
+    }
+
+    // Cooking Guide (per ingredient)
+    function showCookingGuide() {
+      let available = getUserInput();
+      let resultBox = document.getElementById("result");
+      resultBox.innerHTML = "<h3>👨‍🍳 Cooking Instructions for Your Ingredients:</h3>";
+
+      available.forEach(food => {
+        if (ingredientsDB[food]) {
+          resultBox.innerHTML += <div class="meal"><b>${food}:</b> ${ingredientsDB[food]}</div>;
+        } else {
+          resultBox.innerHTML += <div class="meal missing"><b>${food}:</b> ❌ No cooking instructions found.</div>;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
+ 
